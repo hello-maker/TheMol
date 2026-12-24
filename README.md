@@ -1,0 +1,450 @@
+<h1 align="center">Learning Canonical Representations for Unified 3D Molecular Modeling</h1>
+
+<p align="center">
+  <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="License: MIT"></a>
+  <a href="https://pytorch.org/"><img src="https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg" alt="PyTorch"></a>
+  <a href="https://www.python.org/downloads/"><img src="https://img.shields.io/badge/Python-3.9+-blue.svg" alt="Python"></a>
+</p>
+
+<p align="center">
+  🧠 <a href="https://github.com/hello-maker/TheMol/releases/tag/pretraining_checkpoint">Model</a> •
+  🗂️ <a href="#download-links">Datasets</a> •
+  💻 <a href="#quick-start">Quick Start</a>
+</p>
+
+---
+<p align="center">
+  <img src="assets/themol.png" width = 40% alt="TheMol"/>
+</p>
+
+## 📋 Overview
+
+3D molecular foundation models must handle diverse tasks (from predicting scalar properties to generating 3D coordinates) yet existing approaches force a choice between invariant and equivariant architectures, each with inherent limitations.
+
+**We show that this tradeoff is unnecessary.**
+
+By canonicalizing molecules into a learned standard pose before encoding, a single non-equivariant model can support both invariant and equivariant tasks. We theoretically demonstrate that this approach overcomes the fundamental constraints of prior paradigms. Pretrained on large-scale molecular data, our model consistently rivals methods purpose-built for each task.
+
+### Key Features
+
+| Feature | Description |
+|---------|-------------|
+| 🎯 **Unified Architecture** | Single model handles both invariant and equivariant tasks |
+| 🧬 **Canonical Representation** | Learned standard pose eliminates architecture tradeoffs |
+| 🔬 **Multi-task Capability** | Property prediction, generation, and structure-based optimization |
+| ⚡ **State-of-the-art Performance** | Rivals purpose-built methods across all benchmarks |
+
+---
+
+## 📁 Repository Structure
+
+```
+TheMol/
+├── unimol/                     # Core library
+│   ├── models/                 # Model architectures
+│   ├── tasks/                  # Training tasks
+│   ├── losses/                 # Loss functions
+│   ├── data/                   # Data processing
+│   └── utils/                  # Utilities
+├── generation/                 # Molecule generation
+│   ├── evaluate.py             # Evaluation metrics
+│   ├── train_geom.sh           # Train on GEOM dataset
+│   ├── train_midi.sh           # Train on MIDI dataset
+│   └── train_midi_flow.sh      # Train with flow matching
+├── property_pred/              # MoleculeNet property prediction
+│   ├── train.sh                # Grid search training
+│   └── summarize.sh            # Summarize results
+├── admet_pred/                 # TDC ADMET prediction
+│   ├── train.sh                # Grid search training
+│   └── summarize.sh            # Summarize results
+├── optimization/               # Target-aware optimization
+│   ├── sample_multi_target.py  # Multi-target generation
+│   ├── run_experiment.py       # Comprehensive experiments
+│   ├── summarize.py            # Summarize docking scores
+│   ├── unidock_client.py       # Uni-Dock client
+│   └── gnina_wrapper.py        # GNINA wrapper
+├── data/                       # Data files
+│   ├── dict.txt                # Atom vocabulary
+│   └── chembl_ring_systems.pkl # Ring system reference
+├── extract_latent.py           # Latent space extraction
+├── train_pretrain.sh           # Pretraining script
+└── train_pretrain_flow.sh      # Pretraining with flow
+```
+
+---
+
+## 🛠️ Installation
+
+### Requirements
+
+- Python >= 3.9
+- PyTorch >= 2.0
+- CUDA >= 11.8
+- RDKit >= 2022.03
+
+### Quick Install (Recommended)
+
+Install the Uni-Core wheel for your environment, then install TheMol from source.
+
+```bash
+# Step 1: Create conda environment
+conda create -n themol python=3.9
+conda activate themol
+
+# Step 2: Install PyTorch with CUDA 11.8
+pip install torch==2.0.1+cu118 torchvision==0.15.2+cu118 torchaudio==2.0.2 --index-url https://download.pytorch.org/whl/cu118
+
+# Step 3: Install Uni-Core (select wheel matching your Python version)
+# For Python 3.9 + CUDA 11.8 + PyTorch 2.0.0:
+pip install https://github.com/dptech-corp/Uni-Core/releases/download/0.0.3/unicore-0.0.1+cu118torch2.0.0-cp39-cp39-linux_x86_64.whl
+
+# For Python 3.10 + CUDA 11.8 + PyTorch 2.0.0:
+# pip install https://github.com/dptech-corp/Uni-Core/releases/download/0.0.3/unicore-0.0.1+cu118torch2.0.0-cp310-cp310-linux_x86_64.whl
+
+# Step 4: Clone and install TheMol with its Python dependencies
+git clone https://github.com/hello-maker/TheMol.git
+cd TheMol
+pip install .
+```
+
+The package installs RDKit, scikit-learn, einops, RoMa, TorchCFM and torchdiffeq alongside the numerical and data processing libraries. Run the examples below from the repository root.
+
+### Uni-Core Wheel Selection Guide
+
+Choose the appropriate Uni-Core wheel based on your environment:
+
+| Python | CUDA | PyTorch | Wheel |
+|--------|------|---------|-------|
+| 3.9 | 11.8 | 2.0.0 | [unicore-cu118torch2.0.0-cp39](https://github.com/dptech-corp/Uni-Core/releases/download/0.0.3/unicore-0.0.1+cu118torch2.0.0-cp39-cp39-linux_x86_64.whl) |
+| 3.10 | 11.8 | 2.0.0 | [unicore-cu118torch2.0.0-cp310](https://github.com/dptech-corp/Uni-Core/releases/download/0.0.3/unicore-0.0.1+cu118torch2.0.0-cp310-cp310-linux_x86_64.whl) |
+| 3.9 | 11.7 | 2.0.0 | [unicore-cu117torch2.0.0-cp39](https://github.com/dptech-corp/Uni-Core/releases/download/0.0.3/unicore-0.0.1+cu117torch2.0.0-cp39-cp39-linux_x86_64.whl) |
+| 3.10 | 11.7 | 2.0.0 | [unicore-cu117torch2.0.0-cp310](https://github.com/dptech-corp/Uni-Core/releases/download/0.0.3/unicore-0.0.1+cu117torch2.0.0-cp310-cp310-linux_x86_64.whl) |
+
+For more wheel options, see [Uni-Core Releases](https://github.com/dptech-corp/Uni-Core/releases).
+
+### Optional Dependencies
+
+```bash
+# For xTB geometry optimization
+conda install -c conda-forge xtb
+
+# For PoseBusters and conformer evaluation
+pip install ".[evaluation]"
+
+# For the optimization scripts (CMA-ES and ZeroMQ)
+pip install ".[optimization]"
+```
+
+Generation and docking use a Uni-Core build that provides `save_batch_to_sdf_reconstruct` in `unicore.tasks.unicore_task`. Bond stability evaluation also requires `analyze_stability_for_rdkit_mols` in `unicore.eval`.
+
+---
+
+## 📦 Data & Checkpoints
+
+### Download Links
+
+| Resource | Description | Link |
+|----------|-------------|------|
+| **Pretrained Model** | TheMol checkpoint | [Download Link](https://github.com/hello-maker/TheMol/releases/download/pretraining_checkpoint/checkpoint_last.pt) |
+| **GEOM Dataset** | Pretraining data (LMDB) | [Google Drive](https://drive.google.com/file/d/1EVRqx2xLUFf40zuTa0HgCKUKznWs9mGL/view?usp=sharing) |
+| **MoleculeNet** | Property prediction data | [Google Drive](https://drive.google.com/file/d/1hqGEgZCqOr3XaS4MNTT9ZMgoBZtBV_IR/view?usp=sharing) |
+| **CrossDocked** | Docking benchmark data | [Google Drive](https://drive.google.com/file/d/1_QP2cG8pZmj4Rae7gk2_F0VEDAHm1YRu/view?usp=sharing) |
+
+### Data Preparation
+
+```bash
+# Create data directories
+mkdir -p datasets/geom datasets/moleculenet datasets/admet checkpoints
+
+# Expected paths after extracting the datasets and downloading checkpoints
+# - datasets/geom/{dict.txt,train.lmdb,valid.lmdb,test.lmdb}
+# - datasets/moleculenet/{dict.txt,bace/,bbbp/,clintox/,...}
+# - datasets/admet/{dict.txt,ames/,bbb/,bioav/,...}
+# - checkpoints/checkpoint_last.pt
+# - checkpoints/GEOM_checkpoint.pt
+```
+
+---
+
+<a name="quick-start"></a>
+
+## 🚀 Quick Start
+
+### 1. Pretraining
+
+Set `data_path` to your GEOM directory in the training script and adjust `CUDA_VISIBLE_DEVICES` and `n_gpu` for your machine.
+
+```bash
+# Basic pretraining
+bash train_pretrain.sh
+
+# Pretraining with flow matching
+bash train_pretrain_flow.sh
+```
+
+**Key hyperparameters:**
+
+| Parameter | Default | Description |
+|-----------|---------|-------------|
+| `lr` | 1e-3 | Learning rate |
+| `batch_size` | 256 | Batch size per GPU |
+| `max_steps` | 7,000,000 | Total training steps |
+| `warmup_steps` | 10,000 | Warmup steps |
+| `n_gpu` | 2 | Number of GPUs |
+
+---
+
+## 🧪 Tasks
+
+### Task 1: Unconditional Molecule Generation
+
+Generate 3D molecules and evaluate with comprehensive metrics.
+
+| Resource | Link |
+|----------|------|
+| Pretrained Checkpoint | [Download Link](https://github.com/hello-maker/TheMol/releases/download/checkpoint_geom/GEOM_checkpoint.pt) |
+| GEOM Dataset | [Google Drive](https://drive.google.com/file/d/1EVRqx2xLUFf40zuTa0HgCKUKznWs9mGL/view?usp=sharing) |
+
+Set `data_path` and the GPU settings in the selected script before training.
+
+```bash
+# Train generation model on GEOM
+bash generation/train_geom.sh
+
+# Train on MIDI dataset
+bash generation/train_midi.sh
+
+# Train with flow matching
+bash generation/train_midi_flow.sh
+```
+
+**Evaluate generated molecules:**
+
+```bash
+python generation/evaluate.py \
+    --checkpoint ./checkpoints/GEOM_checkpoint.pt \
+    --num_samples 10000 \
+    --output_dir ./results
+```
+
+**Evaluation Metrics:**
+- **Validity**: RDKit sanitization success rate
+- **Stability**: Bond-based and valence-based stability
+- **REOS**: Structural alerts (Glaxo, Dundee rules)
+- **Ring Systems**: Out-of-distribution ring ratio
+- **Energy**: MMFF energy JS divergence
+- **PoseBusters**: 3D geometry quality
+- **Geometry**: xTB optimization metrics
+
+---
+
+### Task 2: Property Prediction (MoleculeNet)
+
+Fine-tune TheMol on MoleculeNet benchmarks.
+
+| Resource | Link |
+|----------|------|
+| Pretrained Checkpoint | [Download Link](https://github.com/hello-maker/TheMol/releases/tag/checkpoint_molnet) |
+| MoleculeNet Dataset | [Google Drive](https://drive.google.com/file/d/1hqGEgZCqOr3XaS4MNTT9ZMgoBZtBV_IR/view?usp=sharing) |
+
+```bash
+# Run grid search over hyperparameters
+bash property_pred/train.sh
+
+# Summarize results
+bash property_pred/summarize.sh
+```
+
+**Default datasets in [`train.sh`](property_pred/train.sh)**
+
+| Dataset | Task Type | Metric |
+|---------|-----------|--------|
+| BACE | Classification | AUC-ROC |
+| BBBP | Classification | AUC-ROC |
+| ClinTox | Multi-task Classification | AUC-ROC |
+| HIV | Classification | AUC-ROC |
+| Tox21 | Multi-task Classification | AUC-ROC |
+| SIDER | Multi-task Classification | AUC-ROC |
+| MUV | Multi-task Classification | AUC-ROC |
+| PCBA | Multi-task Classification | AUC-ROC |
+| ToxCast | Multi-task Classification | AUC-ROC |
+| Lipophilicity | Regression | RMSE |
+
+**Hyperparameter Grid:**
+
+```bash
+learning_rates=(5e-5 8e-5 1e-4)
+batch_sizes=(32 64)
+pooler_dropouts=(0.0 0.1 0.2 0.5)
+warmup_ratios=(0.0 0.06 0.1)
+```
+
+---
+
+### Task 3: ADMET Prediction
+
+Fine-tune TheMol on TDC ADMET benchmarks.
+
+| Resource | Link |
+|----------|------|
+| Pretrained Checkpoint | [Download Link](https://github.com/hello-maker/TheMol/releases/tag/checkpoint_tdc) |
+| ADMET Dataset | [Google Drive](https://drive.google.com/file/d/1I4Ydnay2fYHtHszdZ3gjFM6qnh2DmAJK/view?usp=sharing) |
+
+```bash
+# Run grid search over hyperparameters
+bash admet_pred/train.sh
+
+# Summarize results with SOTA comparison
+bash admet_pred/summarize.sh
+```
+
+**Supported ADMET Datasets:**
+
+| Category | Datasets |
+|----------|----------|
+| Absorption | Caco-2, Bioavailability, PAMPA |
+| Distribution | BBB, PPBR, VDss |
+| Metabolism | CYP2C9/2D6/3A4 Inhibition/Substrate |
+| Excretion | Clearance, Half-life |
+| Toxicity | hERG, AMES, LD50, DILI |
+
+---
+
+### Task 4: Target-aware Molecule Optimization
+
+Generate molecules optimized for specific protein targets using CMA-ES.
+
+| Resource | Link |
+|----------|------|
+| Pretrained Checkpoint | [Download Link](https://github.com/hello-maker/TheMol/releases/download/pretraining_checkpoint/checkpoint_last.pt) |
+| CrossDocked Dataset | [Google Drive](https://drive.google.com/file/d/1_QP2cG8pZmj4Rae7gk2_F0VEDAHm1YRu/view?usp=sharing) |
+
+These examples require a compatible [Uni-Dock](https://github.com/dptech-corp/Uni-Dock) ZeroMQ server on `localhost:5556`. The repository includes the client only. The scripts read `checkpoints/checkpoint_last.pt` and use `data/fpscores.pkl.gz` for SA scoring.
+
+```bash
+python optimization/run_experiment.py \
+    --test-set-dir ./data/test_set \
+    --num-final-samples 100 \
+    --experiments all
+```
+
+**Optimization Objectives:**
+- **Docking Score**: Uni-Dock or GNINA binding affinity
+- **SA Score**: Synthetic accessibility (1-10, lower is better)
+- **QED**: Quantitative estimate of drug-likeness
+- **Validity**: Maintain chemical validity
+
+The experiment writes JSON summaries to `experiment_output/`. To summarize existing docking outputs under `multi_target_results/<target>/final_optimized/`, run
+
+```bash
+python optimization/summarize.py
+```
+
+---
+
+### Task 5: Latent Space Extraction
+
+Extract molecular latent representations from pretrained TheMol model.
+
+| Resource | Link |
+|----------|------|
+| Pretrained Checkpoint | [Download Link](https://github.com/hello-maker/TheMol/releases/download/pretraining_checkpoint/checkpoint_last.pt) |
+
+```bash
+# Extract latent from SDF file
+python extract_latent.py \
+    --sdf_path /path/to/molecules.sdf \
+    --checkpoint_path ./checkpoints/checkpoint_last.pt \
+    --dict_path ./data/dict.txt \
+    --output_path latent.pkl
+
+# Extract latent from SMILES
+python extract_latent.py \
+    --smiles "CCO" \
+    --checkpoint_path ./checkpoints/checkpoint_last.pt \
+    --dict_path ./data/dict.txt \
+    --output_path latent.pkl
+
+# Extract latent from directory of SDF files
+python extract_latent.py \
+    --sdf_dir /path/to/sdf_directory \
+    --checkpoint_path ./checkpoints/checkpoint_last.pt \
+    --dict_path ./data/dict.txt \
+    --output_path latents.pkl
+
+# Sum per-atom representations
+python extract_latent.py \
+    --sdf_path /path/to/molecules.sdf \
+    --checkpoint_path ./checkpoints/checkpoint_last.pt \
+    --aggregate sum \
+    --output_path latent.pkl
+```
+
+**Output Format:**
+```python
+# One record from the output pickle (mean aggregation)
+{
+    'smiles': str,                    # SMILES string
+    'latent_mean': np.array,          # Aggregated latent mean [dim]
+    'latent_z': np.array,             # Sampled latent vector [dim]
+    'latent_mean_full': np.array,     # Per-atom latent means [N, dim]
+    'latent_std_full': np.array,      # Per-atom latent stds [N, dim]
+    'num_atoms': int,                 # Number of atoms
+}
+```
+
+---
+
+## 🔧 Configuration
+
+### Model Architecture
+
+```python
+# Encoder configuration
+encoder_embed_dim = 128
+encoder_attention_heads = 8
+encoder_ffn_embed_dim = 128
+encoder_layers = 10
+
+# Decoder configuration
+decoder_layers = 5
+decoder_ffn_embed_dim = 128
+decoder_attention_heads = 8
+```
+
+### Training Configuration
+
+```python
+# Optimizer
+optimizer = "adam"
+adam_betas = (0.9, 0.99)
+adam_eps = 1e-6
+weight_decay = 1e-4
+
+# Learning rate schedule
+lr_scheduler = "polynomial_decay"
+warmup_updates = 10000
+
+# Loss weights
+masked_token_loss = 1.0
+masked_coord_loss = 10.0
+masked_dist_loss = 10.0
+```
+
+---
+
+## 🙏 Acknowledgements
+
+We thank the authors of the following projects for their excellent work:
+
+- [Uni-Mol](https://github.com/deepmodeling/Uni-Mol)
+- [FlowMol](https://github.com/Dunni3/FlowMol)
+- [GeoLDM](https://github.com/MinkaiXu/GeoLDM)
+- [TargetDiff](https://github.com/guanjq/targetdiff)
+
+---
+
+<p align="center">
+  <i>If you have any questions, please open an issue or contact us.</i>
+</p>
+

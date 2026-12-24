@@ -1,0 +1,40 @@
+# Python and packaging
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.venv/
+
+# Local configuration and drafts
+.env
+.env.*
+.aws/
+.agents/
+.codex/
+*_raw.md
+
+# Datasets, checkpoints and training outputs
+/datasets/
+/checkpoints/
+/unimol/save/
+/save_*/
+/saveGEOM*/
+/saveMIDI*/
+/saveOptimal*/
+*.pt
+*.pth
+*.lmdb
+*.lmdb-lock
+*.log
+logs/
+wandb/
+results/
+experiment_output/
+multi_target*results/
+/data/test_set/
+/data/reos_alert_collection.csv
+/data/train_reos_ring_counts.pkl
+/latent.pkl
+/latents.pkl
